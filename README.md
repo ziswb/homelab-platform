@@ -121,7 +121,7 @@ There is no Galaxy release; install a tagged version from git:
 collections:
   - name: https://github.com/ziswb/homelab-platform.git
     type: git
-    version: v1.8.0   # the latest vX.Y.Z tag, see CHANGELOG.md
+    version: v1.8.1   # the latest vX.Y.Z tag, see CHANGELOG.md
 ```
 
 ```bash
@@ -129,7 +129,8 @@ ansible-galaxy collection install -r requirements.yml
 ```
 
 Releases follow [SemVer](https://semver.org/): a new required variable, a
-renamed variable or a changed inventory group is a major release.
+renamed variable or a changed inventory group is a major release. How a
+release is made: [docs/continuous-update-workflow.md](docs/continuous-update-workflow.md).
 
 ## Development
 

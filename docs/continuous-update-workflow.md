@@ -1,81 +1,182 @@
-# Renovate PRs, the Dependency Dashboard and releases
+# Continuous update workflow — homelab-platform
 
-The maintainer's side of [ADR-0016](adr/0016-renovate-prs-and-prepared-releases.md):
-what to do with what Renovate and Dependabot open, and how a merge becomes a
-signed release. Nothing merges or tags by itself.
+How upstream updates get into this collection and from there to a site:
+what runs by itself, what the operator (the maintainer) does, and why. Same
+structure in all three repositories of the homelab
+(`docs/continuous-update-workflow.md` in infrastructure and pvlogger-msa).
+Decisions behind it: ADR-0004 (releases are signed tags, SemVer),
+ADR-0012 (vendored upstream files), ADR-0015 (Dependabot), ADR-0016
+(Renovate and prepared releases).
 
-## The Dependency Dashboard
+## 1. The three repositories at a glance
 
-The issue *Dependency Dashboard*, kept up to date by Renovate on each run.
+```
+pvlogger-msa      ── tag chart/vX.Y.Z ──┐
+                                        ├─> infrastructure: Renovate PR for the pin ─> deployed
+homelab-platform  ── signed tag vX.Y.Z ─┘
+```
+
+Both public repositories release; only **infrastructure** (the private
+deployment repository of the reference site) deploys. A merge here changes
+nothing at a site until a signed release tag arrives there as a Renovate PR.
+
+| | infrastructure | pvlogger-msa | homelab-platform (this repo) |
+|---|---|---|---|
+| Hosted on | Forgejo on the central host (private) | GitHub (public) | GitHub (public) |
+| Renovate | self-hosted on the central host, hourly | Mend app, Mondays 00–06 UTC | Mend app, no schedule |
+| Dependabot | — | GitHub Actions pins | Actions, CI tools, test images |
+| Who merges | the deployer (auto tier) or the operator | the operator | the operator |
+| A merge on `main` … | is deployed (auto, approve) or deployed by the operator (manual) | changes nothing in production | changes nothing in production |
+| Release | none: `main` is what runs | tag `chart/vX.Y.Z`: images + chart on GHCR | signed tag `vX.Y.Z`: GitHub Release |
+| Reaches production via | itself | a PR in infrastructure for its chart pin | a PR in infrastructure for its pin in `ansible/requirements.yml` |
+
+Why the signature: a site may apply this collection's patch releases
+unattended and accepts only tags the maintainer signed. The signature is
+the one gate between anything automated here and a running cluster, so
+nothing CI or Renovate does may create a tag.
+
+## 2. Who does what
+
+Automatic steps are marked **[auto]**, the operator's **[you]**.
+
+1. **[auto] Renovate** (`renovate.json5`, no schedule: PRs follow upstream
+   releases closely) opens one PR per update of a pin marked `# renovate:`
+   (in templates `{# renovate: … #}`) or of a vendored component (MetalLB,
+   prometheus-operator, system-upgrade-controller, the Traefik CRDs). Majors
+   wait on the Dashboard (section 3).
+2. **[auto] Dependabot** (`.github/dependabot.yml`) opens weekly PRs,
+   Mondays: GitHub Actions, CI tools (`.github/requirements-ci.txt`), test
+   images (patch only).
+3. **[auto] `revendor.yml`** rewrites a vendored component on its Renovate
+   PR with `scripts/refresh-vendored.sh`, so the PR shows the real upstream
+   diff and `main` never holds a header that does not match its file.
+4. **[auto] CI** on every PR, ending in `ci-ok`. Runs started by a push
+   from a workflow (re-vendoring, the release PR) wait for **[you]** to
+   click *Approve workflows to run*.
+5. **[you] Review and merge** (section 4).
+6. **[auto] `prepare-release.yml`** opens or updates the PR `release/next`
+   after a merge, when it can (section 5).
+7. **[you] Merge the release PR, sign and push the tag**; **[auto]**
+   `release.yml` publishes the GitHub Release.
+8. **[auto] infrastructure's Renovate** opens a PR for the new tag there;
+   its deployer installs the collection only from a tag whose signature it
+   checked (section 5, last step).
+
+## 3. The Dependency Dashboard
+
+The issue *Dependency Dashboard*, rewritten by Renovate on each run.
 
 | Section | Means | What to do |
 |---|---|---|
-| Pending Approval | An upstream major (label `update:major` once it is a PR). | Read the upstream release notes; tick the box to get the PR, or leave it to stay on the old major. A merged major makes the next prepared release a minor one. |
-| Open | A PR exists and waits for the maintainer. "Open" means not merged, nothing more. | Review and merge it (below), or close it to skip that version. |
+| Pending Approval | An upstream major (label `update:major` once it is a PR). | Read the upstream release notes, then tick the box to get the PR, or leave it to stay on the old major. |
+| Open | A PR exists. "Open" means only *not merged yet*. | Section 4. |
 | Awaiting Schedule, Rate-Limited | Renovate's own timing or limits. | Nothing; tick to get the PR now. |
-| Errored | A failed lookup. | Tick to retry; one that keeps failing is a config issue in `renovate.json5`. |
-| Detected Dependencies | Every marked pin and vendored component it found. | Nothing. |
+| Errored | A failed lookup. | Tick to retry; one that keeps failing is a config issue. |
+| Detected Dependencies | Every marked pin and vendored component. | Nothing. |
 
-A PR that CI re-vendored is no longer rebased by Renovate: on a conflict, tick
-its rebase box on the Dashboard (CI re-vendors again).
+A PR that CI re-vendored is no longer rebased by Renovate: on a conflict,
+tick its rebase box here (CI re-vendors again).
 
-## An open PR
+## 4. Pull requests: states and what to do
 
-**Renovate, a role pin** (an image, a chart version):
+**What the PR shows:** the check `ci-ok`, possibly *Approve workflows to
+run* (runs held by GitHub), the label `update:major`, Renovate's release
+notes in the body.
 
-1. Read the upstream release notes from the old version to the new one
-   (linked in the PR body).
-2. CI green (`ci-ok`).
-3. *Squash and merge*, title kept.
+- **Renovate, a role pin** (image, chart version): read the upstream
+  release notes from the old version to the new; `ci-ok` green; *Squash and
+  merge*, title kept.
+- **Renovate, a vendored component:** *Approve workflows to run* after
+  `revendor.yml` pushed; review the upstream diff on the PR and the release
+  notes; `ci-ok` green; *Squash and merge*.
+- **`update:major`:** as above, and read the upstream upgrade guide against
+  the role's values: the release it ends up in becomes a minor one.
+- **Dependabot:** `ci-ok` green, *Squash and merge*. Ships nothing.
+- **`release/next` ("Release vX.Y.Z"):** section 5.
+- **Close** a PR to skip a version: Renovate does not reopen it.
 
-**Renovate, a vendored component** (MetalLB, prometheus-operator,
-system-upgrade-controller, the Traefik CRDs): `revendor.yml` pushes the
-re-vendored files onto the PR.
+## 5. Releasing
 
-1. GitHub holds the CI runs of that push: on the PR, *Approve workflows to run*
-   (once per pushed commit).
-2. Review the upstream diff on the PR, plus the release notes.
-3. CI green, then *Squash and merge*.
+**When a release is needed:** a site runs only signed tags, never `main`,
+so a change reaches it only through a release.
 
-**Dependabot** (actions, CI tools, test images): CI green, then *Squash and
-merge*. Nothing that ships; `prepare-release.sh` ignores these commits and
-they do not block a prepared release.
-
-## When a release is needed
-
-A consuming site runs only signed tags, never `main` (ADR-0004). A change
-reaches it only through a release; until then it exists for nobody.
-
-| Merged since the last tag | Release? | Version |
+| Merged since the last tag | Release? | Version (ADR-0004) |
 |---|---|---|
-| A Renovate update of a role pin or a vendored component | Yes, when it should reach the sites; several can wait for one release. Do not let a security fix wait. | Patch; minor if one was an upstream major (`update:major`) |
-| A fix in a role (behaviour, a bug) | Yes | Patch |
-| A new role, a new optional variable, a new feature behind a default that keeps today's behaviour | Yes | Minor |
-| A new required variable, a renamed or removed variable, a changed inventory group | Yes | Major (ADR-0004: SemVer follows the argument specs) |
-| Dependabot (actions, CI tools, test images), CI workflows, Molecule scenarios, docs only | No: nothing a site runs changes. It rides along with the next release. | — |
+| A Renovate update of a role pin or a vendored component | Yes, when it should reach the sites; several can wait for one release, a security fix should not | Patch; minor if one was `update:major` |
+| A fix in a role | Yes | Patch |
+| A new role, a new optional variable or feature | Yes | Minor |
+| A new required variable, a renamed or removed variable, a changed inventory group | Yes | Major |
+| Dependabot, CI, Molecule scenarios, docs only | No: nothing a site runs changes; it goes along with the next release | — |
 
-A release that carries only "no" rows is never needed. A commit of the last
-row still makes the next release a hand release (`prepare-release.sh` accepts
-only Renovate and Dependabot commits since the tag).
+**What a release is:** the git tag `vX.Y.Z`, signed, on a commit of `main`
+whose `galaxy.yml` says `version: X.Y.Z` and whose `CHANGELOG.md` has a
+section `## X.Y.Z`. There is no Galaxy upload; sites install from the tag.
 
-## From merged PRs to a release
+**Prepared by CI** — when every commit since the last tag came from a
+Renovate or Dependabot PR and `CHANGELOG.md`'s `## Unreleased` is empty:
 
-1. After each merge to `main`, `prepare-release.yml` opens or updates the PR
-   `release/next` (version raised in `galaxy.yml`, a CHANGELOG section listing
-   the updates). It does so only when every commit since the last tag came
-   from Renovate or Dependabot and CHANGELOG.md has no Unreleased notes;
-   otherwise release by hand (below).
-2. On `release/next`: *Approve workflows to run* (after each update of it),
-   CI green. Merge it when the release should happen; several Renovate merges
-   can wait for one release.
-3. Locally, on an up-to-date `main`:
-   `scripts/sign-release.sh vX.Y.Z` (it checks the tree, reproduces every
-   vendored file, shows everything since the last signed tag and signs), then
-   `git push origin vX.Y.Z`. `release.yml` builds the release.
-4. A site that pins this collection by tag takes the new tag on its own
-   terms; one with Renovate on its deployment repository gets a PR for it.
+1. **[auto]** After each merge, `prepare-release.sh` writes the branch
+   `release/next`: `galaxy.yml`'s version raised, the install example in
+   README.md set to the new tag, a CHANGELOG section listing the Renovate
+   PRs. It opens or updates the PR "Release vX.Y.Z".
+2. **[you]** On that PR: *Approve workflows to run*, `ci-ok` green,
+   *Squash and merge*.
+3. **[you]** Locally: `git pull && scripts/sign-release.sh vX.Y.Z`. It
+   refuses a dirty tree, a commit not on `origin/main`, a version mismatch;
+   reproduces every vendored file byte for byte; shows everything since
+   the last signed tag (only vendored files, NOTICE, CHANGELOG and version
+   lines: confirm with `y`; anything else in full: type the version); signs
+   and verifies the tag. It does not push.
+4. **[you]** `git push origin vX.Y.Z`.
+5. **[auto]** `release.yml` checks `galaxy.yml` and the CHANGELOG section
+   against the tag, builds the collection and publishes a GitHub Release
+   with that section and the tarball.
 
-**By hand** (a fix or feature since the last tag, or Unreleased notes):
-raise `version` in `galaxy.yml` (SemVer per the argument specs, CLAUDE.md),
-move the Unreleased notes into the version's CHANGELOG section, merge, then
-step 3.
+**By hand** — any other commit since the last tag (a fix, a feature, docs,
+Unreleased notes); CI then prepares nothing and says why in its log:
+
+1. **[you]** On a branch: raise `version:` in `galaxy.yml`; in
+   `CHANGELOG.md` add `## X.Y.Z` below an empty `## Unreleased` and move
+   the notes into it (with the Renovate PRs as `- Updated: … (#N)`); set
+   the README install example to `vX.Y.Z`. PR, `ci-ok` green, *Squash and
+   merge*.
+2. **[you]** Steps 3–5 above.
+
+From the next tag on, CI prepares releases again.
+
+**At the site** (infrastructure): Renovate opens a PR for the new tag,
+`tier:auto` for a patch (deployed after three days unless a role listed
+under `approve_roles` changed), `tier:approve` for a minor or major.
+
+## 6. What Renovate does not cover
+
+- Upstream components without a marker: a new pin gets a `# renovate:`
+  marker in the same change.
+- Vendored files are never edited by hand: only
+  `scripts/refresh-vendored.sh <component> <version>`, which also writes
+  the header and NOTICE.
+- The Molecule platforms, the supported OS releases and Ansible itself:
+  deliberate changes, with their own release notes.
+
+## 7. When something fails
+
+| What | What to do |
+|---|---|
+| `ci-ok` red on a Renovate PR | Read the role's change against upstream; fix on the branch (a re-vendored PR: tick its rebase box afterwards) or close the PR. |
+| `revendor.yml` refuses a PR | The PR changes more than re-vendoring writes: close it and check `renovate.json5`. |
+| `sign-release.sh` refuses | It says why (not on `origin/main`, version or CHANGELOG mismatch, vendored file not reproducible). Fix on `main`, then sign. |
+| A released version is wrong | A new version; a pushed signed tag is never moved. Sites go back by pinning the previous tag. |
+
+## 8. Routine
+
+- **Weekly** (Dependabot's Monday PRs): merge the green PRs, approve held
+  workflow runs, decide on *Pending Approval*.
+- **When a role-pin update or a fix was merged:** release (section 5); the
+  site then gets its PR.
+
+## 9. Reference
+
+`renovate.json5`, `.github/dependabot.yml`, `.github/workflows/revendor.yml`,
+`prepare-release.yml`, `release.yml`, `scripts/prepare-release.sh`,
+`scripts/sign-release.sh`, `scripts/refresh-vendored.sh`, `CHANGELOG.md`,
+ADR-0004, ADR-0012, ADR-0015, ADR-0016.

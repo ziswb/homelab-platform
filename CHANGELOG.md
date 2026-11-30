@@ -16,6 +16,9 @@ Dependency updates from the merged Renovate PRs.
 - CI: Bump the ci-tools group in /.github with 2 updates (#22) (Updates
   ansible-lint from 26.11.0 to 26.11.1, Updates molecule from 26.11.0 to
   26.11.1)
+- Docs: `docs/continuous-update-workflow.md` (was `renovate-and-releases.md`):
+  the update workflow and both release paths, structured like its
+  counterparts in the other repositories of the homelab.
 
 ## 1.8.0
 
