@@ -62,7 +62,8 @@ nothing), and for the vendored components. `revendor.yml` re-vendors a component
 its Renovate PR with `refresh-vendored.sh`; `prepare-release.yml` opens the PR
 `release/next` after a Renovate PR is merged (Renovate itself never merges). Neither
 tags: the maintainer merges the release PR and signs with `sign-release.sh`. A new
-pin gets a marker.
+pin gets a marker. What the maintainer does with each kind of PR and the
+Dashboard: `docs/renovate-and-releases.md`.
 
 ## Collection rules
 
