@@ -6,6 +6,17 @@ release. Each release is a git tag `vX.Y.Z`.
 
 ## Unreleased
 
+## 1.8.1
+
+Dependency updates from the merged Renovate PRs.
+
+- Updated: Test images: Bump library/ubuntu from 9c7f200 to 562111b in
+  /extensions/molecule/images/ubuntu2404 in the test-images group across 1
+  directory (#21) (Updates library/ubuntu from 9c7f200 to 562111b)
+- CI: Bump the ci-tools group in /.github with 2 updates (#22) (Updates
+  ansible-lint from 26.11.0 to 26.11.1, Updates molecule from 26.11.0 to
+  26.11.1)
+
 ## 1.8.0
 
 Dependency updates from the merged Renovate PRs (ADR-0016), released by hand
