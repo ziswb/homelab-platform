@@ -12,6 +12,8 @@ Dependency updates, prepared by CI from the merged Renovate PRs (ADR-0016).
 
 - Updated: Helm release traefik to v43.0.1 (#23)
 - Updated: Helm release traefik to v43.1.0 (#25)
+- Fixed: the Traefik CRDs re-vendored for chart 43.1.0 (the Re-vendor workflow
+  had not started on #23 and #25, so they had only bumped the version).
 
 ## 1.8.1
 
