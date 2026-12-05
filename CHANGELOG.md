@@ -6,6 +6,13 @@ release. Each release is a git tag `vX.Y.Z`.
 
 ## Unreleased
 
+## 1.8.2
+
+Dependency updates, prepared by CI from the merged Renovate PRs (ADR-0016).
+
+- Updated: Helm release traefik to v43.0.1 (#23)
+- Updated: Helm release traefik to v43.1.0 (#25)
+
 ## 1.8.1
 
 Dependency updates from the merged Renovate PRs.
