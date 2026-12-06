@@ -2,14 +2,16 @@
 # Weekly update PRs, one grouped PR per ecosystem: the GitHub Actions pins
 # (commit SHA + tag comment), the CI tool versions (.github/requirements-ci.txt)
 # and the Molecule test images' base digests. Collection dependencies follow
-# galaxy.yml's ranges.
+# galaxy.yml's ranges. Saturdays, Zurich time: the maintainer works on them at
+# weekends.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-      day: monday
+      day: saturday
+      timezone: Europe/Zurich
     groups:
       actions:
         patterns: ["*"]
@@ -19,7 +21,8 @@ updates:
     directory: /.github
     schedule:
       interval: weekly
-      day: monday
+      day: saturday
+      timezone: Europe/Zurich
     groups:
       ci-tools:
         patterns: ["*"]
@@ -30,7 +33,8 @@ updates:
       - /extensions/molecule/images/*
     schedule:
       interval: weekly
-      day: monday
+      day: saturday
+      timezone: Europe/Zurich
     # Digest updates of the same tag only: the tags are the supported OS
     # releases (Ubuntu 24.04, Rocky Linux 10), which change by decision, not
     # by Dependabot.

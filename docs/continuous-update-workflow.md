@@ -23,7 +23,7 @@ nothing at a site until a signed release tag arrives there as a Renovate PR.
 | | infrastructure | pvlogger-msa | homelab-platform (this repo) |
 |---|---|---|---|
 | Hosted on | Forgejo on the central host (private) | GitHub (public) | GitHub (public) |
-| Renovate | self-hosted on the central host, hourly | Mend app, Mondays 00–06 UTC | Mend app, no schedule |
+| Renovate | self-hosted on the central host, hourly | Mend app, Saturdays 00–06 Zurich time | Mend app, no schedule |
 | Dependabot | — | GitHub Actions pins | Actions, CI tools, test images |
 | Who merges | the deployer (auto tier) or the operator | the operator | the operator |
 | A merge on `main` … | is deployed (auto, approve) or deployed by the operator (manual) | changes nothing in production | changes nothing in production |
@@ -45,7 +45,7 @@ Automatic steps are marked **[auto]**, the operator's **[you]**.
    prometheus-operator, system-upgrade-controller, the Traefik CRDs). Majors
    wait on the Dashboard (section 3).
 2. **[auto] Dependabot** (`.github/dependabot.yml`) opens weekly PRs,
-   Mondays: GitHub Actions, CI tools (`.github/requirements-ci.txt`), test
+   Saturdays: GitHub Actions, CI tools (`.github/requirements-ci.txt`), test
    images (patch only).
 3. **[auto] `revendor.yml`** rewrites a vendored component on its Renovate
    PR with `scripts/refresh-vendored.sh`, so the PR shows the real upstream
@@ -169,8 +169,8 @@ under `approve_roles` changed), `tier:approve` for a minor or major.
 
 ## 8. Routine
 
-- **Weekly** (Dependabot's Monday PRs): merge the green PRs, approve held
-  workflow runs, decide on *Pending Approval*.
+- **Weekend** (Dependabot's Saturday PRs): merge the green PRs, approve
+  held workflow runs, decide on *Pending Approval*.
 - **When a role-pin update or a fix was merged:** release (section 5); the
   site then gets its PR.
 
