@@ -29,7 +29,7 @@ argument_specs:
           - Host name of the Traefik dashboard.
       traefik_install_chart_version:
         type: str
-        default: "43.1.0"
+        default: "43.2.0"
         description:
           - Version of the traefik/traefik chart. Re-vendor C(files/crds/) from the same chart version.
       helm_binary:
