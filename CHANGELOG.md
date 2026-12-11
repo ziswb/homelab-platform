@@ -6,6 +6,19 @@ release. Each release is a git tag `vX.Y.Z`.
 
 ## Unreleased
 
+## 1.8.3
+
+Dependency updates from the merged Renovate PRs (ADR-0016), released by hand
+because of the fix below.
+
+- Updated: registry.k8s.io/kube-state-metrics/kube-state-metrics Docker tag to v2.21.0 (#30)
+- Updated: grafana/alloy Docker tag to v1.22.1 (#29)
+- Updated: Helm release traefik to v43.2.0 (#32). Its CRD update (new TLS options on ServersTransport and
+  ServersTransportTCP, additive) is re-vendored in `roles/traefik_install/files/crds/`.
+- Updated: Helm release cloudnative-pg to v0.30.0 (#31)
+- Fixed: traefik_install's argument specs, READMEs and NOTICE still said chart 43.0.0 after 1.8.2, which stopped the
+  Re-vendor workflow on #32 (#33).
+
 ## 1.8.2
 
 Dependency updates, prepared by CI from the merged Renovate PRs (ADR-0016).
@@ -37,11 +50,11 @@ release notes before applying.
 
 - Updated: docker.io/grafana/loki Docker tag to v3.7.11 (#18)
 - Updated: Helm release traefik to v43 (#19). The chart's major: it supports
-  only Traefik Proxy v3.7+ and Hub v3.21+. It brings Traefik Proxy v3.8.0
-  (was v3.7.20); the CRDs in `crds/` are unchanged from 42.4.3. With this
+  only Traefik Proxy v3.7+ and Hub v3.21+. It brings Traefik Proxy v3.8.0 (was v3.7.20); the CRDs in `crds/` are
+  unchanged from 42.4.3. With this
   role's values the rendered manifests differ only in the image and the
-  version labels. Gateway API users: see Traefik's v3.8 migration notes
-  (Gateway API CRDs v1.7.0, `TCPRoute` on `v1`); this role does not enable
+  version labels. Gateway API users: see Traefik's v3.8 migration notes (Gateway API CRDs v1.7.0, `TCPRoute` on `v1`);
+  this role does not enable
   that provider.
 - Docs: ADR-0016 marked applied; CLAUDE.md says who merges Renovate PRs and
   the release PR.
@@ -126,13 +139,12 @@ default, applying it changes nothing on the hosts. The first signed tag.
 
 No deployed file changes; applying it changes nothing on the hosts.
 
-- Tested: `update_ubuntu`'s health gate script is now a template
-  (`templates/cluster_health_gate.sh.j2`), still rendered and run inline on
+- Tested: `update_ubuntu`'s health gate script is now a template (`templates/cluster_health_gate.sh.j2`), still rendered
+  and run inline on
   each server. The Molecule scenario runs it against stub `systemctl`, `k3s`
   and `journalctl`: every check fails the gate on its own (backlog 11).
 - Docs: the `k3s_version` example in `examples/inventory` and in
-  `k3s_server`'s argument spec is v1.36.5+k3s1, the tested version
-  (backlog 12).
+  `k3s_server`'s argument spec is v1.36.5+k3s1, the tested version (backlog 12).
 - Changed: the collection dependencies are bounded to the major CI tests:
   `community.general` 14.x, `ansible.posix` 2.x (were unbounded). ADR-0015
   records how dependencies are pinned.
@@ -181,8 +193,8 @@ New optional feature; with its default nothing changes on the hosts.
   mirrors" in `k3s_server`; tested end to end with k3s v1.36 and a zot
   pull-through cache in Docker (prefix rewrite, cache hits, fallback with
   the cache stopped).
-- New Molecule scenario `k3s_registries`: the rendered file from both roles
-  (identical, idempotent) and an untouched hand-made file with no mirrors.
+- New Molecule scenario `k3s_registries`: the rendered file from both roles (identical, idempotent) and an untouched
+  hand-made file with no mirrors.
   The writing task is in its own file (`tasks/registries.yml`) in both roles.
 
 ## 1.4.2
@@ -195,8 +207,8 @@ No deployed file changes; applying it changes nothing on the hosts.
   outcome was the same (the play stopped before touching the host).
 - New Molecule scenario `update_ubuntu` (docs/BACKLOG.md 4): tests the node
   lookup by InternalIP and the choice of the CloudNativePG switchover target
-  on fixture API results. Both moved into task files of their own
-  (`tasks/node_name.yml`, `tasks/cnpg_target.yml`), imported where they
+  on fixture API results. Both moved into task files of their own (`tasks/node_name.yml`, `tasks/cnpg_target.yml`),
+  imported where they
   were, so the role runs the same tasks. The health gate, the
   upgrade and the drain still need a cluster and stay untested.
 - New `scripts/refresh-vendored.sh` (not part of the built collection): the
@@ -217,8 +229,8 @@ No deployed file changes; applying it changes nothing on the hosts.
 
 ## 1.4.0
 
-Changes deployed files. Applying it restarts `k3s-agent` on every agent
-(running pods stay), Loki and the dnf-automatic timer on the central host,
+Changes deployed files. Applying it restarts `k3s-agent` on every agent (running pods stay), Loki and the dnf-automatic
+timer on the central host,
 reloads sshd on every host `ssh_access` runs on, and reloads systemd on the
 servers for the etcd snapshot copy unit.
 
@@ -231,8 +243,7 @@ servers for the etcd snapshot copy unit.
   that `token` is set.
 - Comments in deployed files name this collection's ADRs (ADR-0009,
   ADR-0013) instead of the reference site's, and no longer refer to roles
-  outside the collection or to the reference site's hardware
-  (docs/BACKLOG.md 1): `central_loki`, `central_os_updates`,
+  outside the collection or to the reference site's hardware (docs/BACKLOG.md 1): `central_loki`, `central_os_updates`,
   `k3s_etcd_snapshot_offload`, `ssh_access`.
 
 ## 1.3.0
@@ -253,8 +264,7 @@ servers for the etcd snapshot copy unit.
 - Fixed: `central_podman` warned "Cannot set fs attributes on a non-existent
   symlink target" on every run after the first: the task linking the smoke
   test's root file system set owner and group through the links, whose
-  targets exist only inside the container. It sets `follow: false` now
-  (docs/BACKLOG.md 8). Nothing on the host changes.
+  targets exist only inside the container. It sets `follow: false` now (docs/BACKLOG.md 8). Nothing on the host changes.
 
 ## 1.2.0
 
@@ -320,8 +330,8 @@ and the platform variables in `docs/variables.md` are the SemVer contract.
   backend, got iptables". The pin is now `nftables` (ADR-0008 amended). Apply
   this release to a central host before it reboots onto netavark 2; a host
   already on netavark 2 with `iptables` set fails on its next container start.
-- Molecule `central_podman` now sets up a container with a published port
-  (`podman init`), which fails with the old pin on the test image's netavark
+- Molecule `central_podman` now sets up a container with a published port (`podman init`), which fails with the old pin
+  on the test image's netavark
   2.1.0.
 
 ## 0.4.0
