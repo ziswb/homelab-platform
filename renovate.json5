@@ -70,6 +70,11 @@
   separateMajorMinor: true,
   // Stable releases only.
   ignoreUnstable: true,
+  // The Re-vendor workflow commits to Renovate's branches as this bot
+  // (scripts/revendor-pr.sh). Without this, Renovate takes those branches as
+  // edited by hand and stops rebasing or updating them. A rebase drops the
+  // re-vendor commit; the workflow then re-vendors the new head.
+  gitIgnoredAuthors: ['41898282+github-actions[bot]@users.noreply.github.com'],
 
   packageRules: [
     {
