@@ -6,6 +6,13 @@ release. Each release is a git tag `vX.Y.Z`.
 
 ## Unreleased
 
+## 1.8.4
+
+Dependency updates, prepared by CI from the merged Renovate PRs (ADR-0016).
+
+- Updated: prometheus-operator/prometheus-operator to v0.96.0 (#37)
+- Updated: grafana/alloy Docker tag to v1.23.0 (#35)
+
 ## 1.8.3
 
 Dependency updates from the merged Renovate PRs (ADR-0016), released by hand
