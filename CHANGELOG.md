@@ -6,6 +6,18 @@ release. Each release is a git tag `vX.Y.Z`.
 
 ## Unreleased
 
+## 1.8.5
+
+Dependency updates from the merged Renovate PRs (ADR-0016), released by hand
+because #39 and #40 (tooling only) stopped the prepared release.
+
+- Updated: Helm release cert-manager to v1.22.0 (#41, #43)
+- Updated: Helm release traefik to v43.3.1 (#42). The CRDs are unchanged from 43.3.0.
+- Fixed: cert_manager's and cnpg_operator's argument specs and READMEs still gave the
+  previous chart versions (v1.21.3, 0.29.1). The cnpg_operator defaults comment now
+  describes chart 0.30.0 = operator 1.31.0 (since 1.8.3): Kubernetes 1.35-1.37,
+  PostgreSQL 15-19.
+
 ## 1.8.4
 
 Dependency updates, prepared by CI from the merged Renovate PRs (ADR-0016).

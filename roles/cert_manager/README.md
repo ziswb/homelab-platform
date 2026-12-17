@@ -15,7 +15,7 @@ current kubeconfig context). Depends on `helm_preflight`.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `cert_manager_chart_version` | `v1.21.3` | chart version |
+| `cert_manager_chart_version` | `v1.22.0` | chart version |
 | `helm_binary` | `helm` | from `helm_preflight` |
 
 ## Notes

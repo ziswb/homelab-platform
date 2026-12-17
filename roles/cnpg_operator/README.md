@@ -15,7 +15,7 @@ Playbook: `ziswb.homelab_platform.cnpg_operator` (on `localhost`). Depends on
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `cnpg_operator_chart_version` | `"0.29.1"` | chart version (operator 1.30.1) |
+| `cnpg_operator_chart_version` | `"0.30.0"` | chart version (operator 1.31.0) |
 | `helm_binary` | `helm` | from `helm_preflight` |
 
 After an operator bump, install the matching `kubectl cnpg` plugin.
