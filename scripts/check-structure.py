@@ -4,10 +4,15 @@
 - every role under roles/ has README.md and meta/argument_specs.yml;
 - every playbook under playbooks/ is a .yml file;
 - every Molecule scenario (extensions/molecule/*/molecule.yml) uses the Docker
-  driver: never `delegated`, which would run against a real host.
+  driver: never `delegated`, which would run against a real host;
+- every Renovate-pinned role default (a `# renovate:` line above it in
+  defaults/main.yml) has the same value as its default in
+  meta/argument_specs.yml and in the role README's variable table. Renovate
+  changes only the pinned line, so a bump must update the other two.
 
 Run from the repository root: scripts/check-structure.py
 """
+import re
 import sys
 from pathlib import Path
 
@@ -44,11 +49,60 @@ def check_molecule(errors):
                 errors.append(f"{rel}: platform {platform.get('name')!r} has no image")
 
 
+def spec_defaults(specs):
+    """Map each option name in an argument spec to its default, all entry points."""
+    found = {}
+    for entry in (specs.get("argument_specs") or {}).values():
+        for name, option in ((entry or {}).get("options") or {}).items():
+            if isinstance(option, dict) and "default" in option:
+                found[name] = option["default"]
+    return found
+
+
+def check_pinned_versions(errors):
+    for defaults_path in sorted((ROOT / "roles").glob("*/defaults/main.yml")):
+        role = defaults_path.parent.parent
+        lines = defaults_path.read_text(encoding="utf-8").splitlines()
+        pinned = []
+        for i, line in enumerate(lines[:-1]):
+            if line.lstrip().startswith("# renovate:"):
+                match = re.match(r"^([A-Za-z0-9_]+):", lines[i + 1])
+                if not match:
+                    errors.append(f"{defaults_path.relative_to(ROOT)}:{i + 1}: "
+                                  "a # renovate: line must sit directly above the variable")
+                    continue
+                pinned.append(match.group(1))
+        if not pinned:
+            continue
+        defaults = yaml.safe_load(defaults_path.read_text(encoding="utf-8")) or {}
+        specs_path = role / "meta" / "argument_specs.yml"
+        specs = spec_defaults(yaml.safe_load(specs_path.read_text(encoding="utf-8")) or {}) \
+            if specs_path.is_file() else {}
+        readme_path = role / "README.md"
+        readme = readme_path.read_text(encoding="utf-8").splitlines() if readme_path.is_file() else []
+        for name in pinned:
+            value = str(defaults.get(name))
+            rel = f"roles/{role.name}"
+            if name not in specs:
+                errors.append(f"{rel}: {name} has no default in meta/argument_specs.yml")
+            elif str(specs[name]) != value:
+                errors.append(f"{rel}: {name} is {value} in defaults/main.yml "
+                              f"but {specs[name]} in meta/argument_specs.yml")
+            rows = [line for line in readme if line.startswith("|") and f"`{name}`" in line]
+            cell = re.compile(r'`"?' + re.escape(value) + r'"?`')
+            if not rows:
+                errors.append(f"{rel}: {name} is missing from the README's variable table")
+            elif not any(cell.search(row) for row in rows):
+                errors.append(f"{rel}: {name} is {value} in defaults/main.yml "
+                              f"but not in the README's variable table")
+
+
 def main():
     errors = []
     check_roles(errors)
     check_playbooks(errors)
     check_molecule(errors)
+    check_pinned_versions(errors)
     for error in errors:
         print(f"check-structure: {error}", file=sys.stderr)
     return 1 if errors else 0
