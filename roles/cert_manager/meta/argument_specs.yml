@@ -8,7 +8,7 @@ argument_specs:
     options:
       cert_manager_chart_version:
         type: str
-        default: v1.21.3
+        default: v1.22.0
         description:
           - Version of the jetstack/cert-manager chart.
       helm_binary:
