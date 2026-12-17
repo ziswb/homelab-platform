@@ -9,7 +9,14 @@
 # `update:major` (an upstream major). Nothing is prepared when a commit since
 # the last tag came from anyone but Renovate or Dependabot (the maintainer
 # releases by hand), when CHANGELOG.md's Unreleased section is not empty, or
-# when main already holds a version that has no tag yet.
+# when main already holds a version that has no tag yet. In each of these
+# cases an open release PR no longer matches main: it is closed, so that a
+# stale list of updates is never merged as release notes.
+#
+# A merge commit whose tree equals one of its parents' (a `git pull` that
+# merged main into an older main) changes nothing and is not counted; the PRs
+# it brings in are, wherever they sit in the history. Any other merge commit
+# counts as the maintainer's.
 #
 # Usage: scripts/prepare-release.sh   (in CI: .github/workflows/prepare-release.yml)
 # Needs git, gh (GH_TOKEN), python3; GITHUB_REPOSITORY=<owner>/<repo>.
@@ -18,23 +25,45 @@ set -euo pipefail
 : "${GITHUB_REPOSITORY:?}"
 BRANCH=release/next
 note() { echo "prepare-release: $*"; }
+# Stop without preparing; close a release PR that main has moved past.
+stop() {
+    note "$1"
+    local open
+    open=$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number // empty')
+    if [[ -n "${open}" ]]; then
+        gh pr close "${open}" --delete-branch --comment "Closed by prepare-release.sh: $1. Its list of updates no longer matches main; release by hand (docs/continuous-update-workflow.md, section 5)."
+        note "closed the stale release PR #${open}"
+    fi
+    exit 0
+}
 
 git fetch -q origin main --tags
 LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*' origin/main)
 on_main=$(git show origin/main:galaxy.yml | sed -n 's/^version: *//p')
-if [[ "v${on_main}" != "${LAST}" ]]; then
-    note "main holds ${on_main}, the last tag is ${LAST}: v${on_main} awaits its signed tag"
-    exit 0
-fi
-commits=$(git rev-list --reverse --first-parent "${LAST}..origin/main")
+[[ "v${on_main}" == "${LAST}" ]] ||
+    stop "main holds ${on_main}, the last tag is ${LAST}: v${on_main} awaits its signed tag"
+
+for m in $(git rev-list --merges "${LAST}..origin/main"); do
+    tree=$(git rev-parse "${m}^{tree}")
+    same=""
+    for p in $(git rev-list --parents -n1 "${m}" | cut -d' ' -f2-); do
+        [[ "$(git rev-parse "${p}^{tree}")" == "${tree}" ]] && same=1
+    done
+    [[ -n "${same}" ]] ||
+        stop "${m:0:10} is a merge commit with changes of its own: the maintainer releases by hand"
+done
+commits=$(git rev-list --reverse --topo-order --no-merges "${LAST}..origin/main")
 [[ -n "${commits}" ]] || { note "nothing since ${LAST}"; exit 0; }
 
-entries="" bump=patch
+entries="" bump=patch seen=","
 for c in ${commits}; do
     pr=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${c}/pulls" \
         --jq '[.[] | select(.merged_at != null)][0] // empty | [(.number | tostring), .user.login, ([.labels[].name] | join(",")), .title] | join("\u001f")')
     # Fields split by the unit separator: an empty field (no labels) stays one.
     IFS=$'\x1f' read -r n user labels title <<<"${pr:-}"
+    # A PR merged without squashing has several commits: list it once.
+    [[ -n "${n:-}" && "${seen}" == *",${n},"* ]] && continue
+    seen+="${n:-},"
     case "${user:-}" in
     "renovate[bot]")
         # "Update dependency foo to v2" -> "foo to v2"
@@ -44,18 +73,17 @@ for c in ${commits}; do
         ;;
     "dependabot[bot]") ;;  # CI tools, actions, test images: nothing that ships
     *)
-        note "${c:0:10} is not from a Renovate or Dependabot PR: the maintainer releases by hand"
-        exit 0
+        stop "${c:0:10} is not from a Renovate or Dependabot PR: the maintainer releases by hand"
         ;;
     esac
 done
-[[ -n "${entries}" ]] || { note "no Renovate PR since ${LAST}"; exit 0; }
+[[ -n "${entries}" ]] || stop "no Renovate PR since ${LAST}"
 
 unreleased=$(git show origin/main:CHANGELOG.md | python3 -c '
 import re, sys
 m = re.search(r"^## Unreleased\n(.*?)(?=^## )", sys.stdin.read(), re.M | re.S)
 print(m.group(1).strip() if m else "missing")')
-[[ -z "${unreleased}" ]] || { note "CHANGELOG.md has Unreleased notes: the maintainer releases by hand"; exit 0; }
+[[ -z "${unreleased}" ]] || stop "CHANGELOG.md has Unreleased notes: the maintainer releases by hand"
 
 IFS=. read -r major minor patch <<<"${LAST#v}"
 if [[ "${bump}" == minor ]]; then VERSION="${major}.$((minor + 1)).0"; else VERSION="${major}.${minor}.$((patch + 1))"; fi

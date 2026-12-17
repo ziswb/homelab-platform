@@ -53,7 +53,10 @@ or a vendored file's header.
   signed tag in full) and pushes the signed tag; `release.yml` builds the
   release as before.
 - Any other commit since the last tag (a fix, a feature, Unreleased notes)
-  means the maintainer releases by hand, as before.
+  means the maintainer releases by hand, as before. *Amended 2026-12-17:* the
+  script then closes an open release PR, whose list no longer matches `main`
+  (1.8.4 shipped such a list and missed #36); a merge commit whose tree equals
+  a parent's (a `git pull` merge) changes nothing and does not count.
 - A commit either workflow pushes with `GITHUB_TOKEN` gets CI and Gitleaks
   runs on its PR (`pull_request`), but GitHub holds them for an approval
   (*action_required*), whatever the approval policy for outside
