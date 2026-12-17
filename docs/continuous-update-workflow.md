@@ -85,7 +85,11 @@ notes in the body.
 
 - **Renovate, a role pin** (image, chart version): read the upstream
   release notes from the old version to the new; `ci-ok` green; *Squash and
-  merge*, title kept.
+  merge*, title kept. A pin in `defaults/main.yml` is also the default in the
+  role's `meta/argument_specs.yml` and README, which Renovate does not touch:
+  the structure check fails until a commit on the PR updates both (and any
+  comment that describes the version, such as the operator a chart installs).
+  The PR stays Renovate's, so the release is still prepared.
 - **Renovate, a vendored component:** *Approve workflows to run* after
   `revendor.yml` pushed; review the upstream diff on the PR and the release
   notes; `ci-ok` green; *Squash and merge*.

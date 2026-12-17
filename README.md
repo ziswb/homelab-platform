@@ -137,9 +137,10 @@ release is made: [docs/continuous-update-workflow.md](docs/continuous-update-wor
 CI (`.github/workflows/ci.yml`) runs on every push and PR:
 
 - **Tier 1:** yamllint, ansible-lint (production profile), a structure check
-  (`scripts/check-structure.py`: README and argument specs per role, Docker-only
-  Molecule), the collection build, and `--syntax-check` of every playbook
-  against the example inventory.
+  (`scripts/check-structure.py`: README and argument specs per role,
+  Renovate-pinned defaults matching them, Docker-only Molecule), the
+  collection build, and `--syntax-check` of every playbook against the
+  example inventory.
 - **Tier 2:** Molecule scenarios in `extensions/molecule/`, Docker driver, on
   systemd test images (Ubuntu 24.04 for node roles, Rocky Linux 10 for central
   host roles).
