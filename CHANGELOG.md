@@ -12,6 +12,8 @@ Dependency updates, prepared by CI from the merged Renovate PRs (ADR-0016).
 
 - Updated: prometheus-operator/prometheus-operator to v0.96.0 (#37)
 - Updated: grafana/alloy Docker tag to v1.23.0 (#35)
+- Updated: Helm release traefik to v43.3.0 (#36). Traefik Proxy v3.8.2; the CRDs are
+  unchanged from 43.2.0.
 
 ## 1.8.3
 

@@ -133,7 +133,11 @@ Renovate or Dependabot PR and `CHANGELOG.md`'s `## Unreleased` is empty:
    with that section and the tarball.
 
 **By hand** — any other commit since the last tag (a fix, a feature, docs,
-Unreleased notes); CI then prepares nothing and says why in its log:
+Unreleased notes, a merge commit with changes of its own); CI then prepares
+nothing, says why in its log and closes an open "Release vX.Y.Z" PR, whose
+list of updates no longer matches `main` (never merge a stale one). A merge
+that only brings an older `main` up to date (a plain `git pull` that merged
+instead of fast-forwarding) does not count; `git pull --ff-only` avoids it:
 
 1. **[you]** On a branch: raise `version:` in `galaxy.yml`; in
    `CHANGELOG.md` add `## X.Y.Z` below an empty `## Unreleased` and move
