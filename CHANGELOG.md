@@ -6,6 +6,10 @@ release. Each release is a git tag `vX.Y.Z`.
 
 ## Unreleased
 
+## 1.9.0
+
+One new entry point and its first user (#47).
+
 - Added: `central_podman` entry point `prune_images` (`include_role` with
   `tasks_from: prune_images`, required `central_podman_prune_keep`). It removes
   every other tag of the kept image's repository, then dangling images. Podman
