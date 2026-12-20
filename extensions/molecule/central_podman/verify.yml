@@ -67,3 +67,45 @@
         that:
           - "'rc=0' not in central_podman_smoketest_broken.stdout"
           - "'central_podman_smoketest_success 0' in central_podman_smoketest_broken.stdout"
+
+    # tasks_from: prune_images removes the other tags of one repository and
+    # nothing else. Each image from a one-file tarball of its own (distinct
+    # image IDs, as after real updates); nothing is pulled.
+    - name: Create test images (two old tags, the kept tag, another repository)
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          for ref in localhost/prune-test:1 localhost/prune-test:2 \
+                     localhost/prune-test:3 localhost/prune-test-other:1; do
+            dir=$(mktemp -d)
+            echo "$ref" > "$dir/ref"
+            tar -C "$dir" -cf "$dir.tar" ref
+            podman import --quiet "$dir.tar" "$ref" >/dev/null
+            rm -rf "$dir" "$dir.tar"
+          done
+        executable: /bin/bash
+      changed_when: true
+
+    - name: Remove the superseded tags of localhost/prune-test
+      ansible.builtin.include_role:
+        name: ziswb.homelab_platform.central_podman
+        tasks_from: prune_images
+      vars:
+        central_podman_prune_keep: localhost/prune-test:3
+
+    - name: List the images left
+      ansible.builtin.command:
+        argv: [podman, images, --format, json]
+      register: central_podman_prune_left
+      changed_when: false
+
+    - name: Expect only the kept tag and the other repository
+      vars:
+        central_podman_prune_test_left: >-
+          {{ central_podman_prune_left.stdout | from_json
+             | selectattr('Names') | map(attribute='Names') | flatten
+             | select('search', '^localhost/prune-test') | sort }}
+      ansible.builtin.assert:
+        that:
+          - central_podman_prune_test_left == ['localhost/prune-test-other:1', 'localhost/prune-test:3']
+        fail_msg: "left: {{ central_podman_prune_test_left }}"

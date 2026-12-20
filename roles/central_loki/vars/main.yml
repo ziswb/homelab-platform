@@ -1,0 +1,5 @@
+---
+# Not an input: the role is tested with this image. Here rather than in the
+# template so that the cleanup after an update knows which tag to keep.
+# renovate: datasource=docker depName=docker.io/grafana/loki
+central_loki_image: docker.io/grafana/loki:3.7.11

@@ -20,3 +20,16 @@ argument_specs:
         type: int
         default: 18080
         description: Host port the test container publishes, bound to 127.0.0.1.
+  prune_images:
+    short_description: Remove the superseded tags of one image's repository
+    description:
+      - Removes every tag of O(central_podman_prune_keep)'s repository except O(central_podman_prune_keep) itself, then dangling images.
+      - 'Call it with C(include_role) and C(tasks_from: prune_images) after the unit was switched to the new image.'
+      - Restart the unit first, so the old image is no longer in use.
+      - A tag a container still uses is skipped and removed on a later run. Images of other repositories are not touched.
+    options:
+      central_podman_prune_keep:
+        type: str
+        required: true
+        description:
+          - The image reference to keep, C(repository:tag), as in the unit's C(Image=).

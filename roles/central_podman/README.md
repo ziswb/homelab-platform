@@ -25,6 +25,26 @@ dependency (`ziswb.homelab_platform.central_podman`), in this collection
 (`central_loki`) and in a site's own roles. Ansible runs a shared dependency
 once per play.
 
+## Removing superseded images (`tasks_from: prune_images`)
+
+Podman keeps every image it ever pulled. A role that switches its Quadlet to a
+new image calls this afterwards, with the reference it now uses:
+
+```yaml
+- name: Remove the earlier Loki images
+  ansible.builtin.include_role:
+    name: ziswb.homelab_platform.central_podman
+    tasks_from: prune_images
+  vars:
+    central_podman_prune_keep: "{{ central_loki_image }}"
+```
+
+It removes every other tag of that repository, then dangling images. Run it
+after the unit was restarted: a tag a container still uses is skipped (and
+removed on a later run). Images of other repositories and the untagged
+layers of locally built images stay. `central_loki` uses it; a site's own
+Quadlet roles can too.
+
 ## Variables
 
 All optional; see `meta/argument_specs.yml`.
@@ -34,6 +54,9 @@ All optional; see `meta/argument_specs.yml`.
 | `central_podman_smoketest_enabled` | `true` | Install and enable the smoke test |
 | `central_podman_smoketest_textfile_dir` | `/var/lib/node_exporter/textfile` | node_exporter textfile directory |
 | `central_podman_smoketest_port` | `18080` | Host port the test container publishes on 127.0.0.1 |
+
+For `tasks_from: prune_images`, required: `central_podman_prune_keep`, the
+image reference to keep (`repository:tag`).
 
 ## Notes
 

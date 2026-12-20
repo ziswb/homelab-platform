@@ -77,3 +77,15 @@
     state: started
     daemon_reload: true
   become: true
+
+# Restart first (a changed unit or config), so the old image is no longer in
+# use, then remove it and the other earlier tags.
+- name: Apply a pending restart
+  ansible.builtin.meta: flush_handlers
+
+- name: Remove the earlier Loki images
+  ansible.builtin.include_role:
+    name: ziswb.homelab_platform.central_podman
+    tasks_from: prune_images
+  vars:
+    central_podman_prune_keep: "{{ central_loki_image }}"

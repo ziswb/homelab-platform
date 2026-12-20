@@ -6,6 +6,15 @@ release. Each release is a git tag `vX.Y.Z`.
 
 ## Unreleased
 
+- Added: `central_podman` entry point `prune_images` (`include_role` with
+  `tasks_from: prune_images`, required `central_podman_prune_keep`). It removes
+  every other tag of the kept image's repository, then dangling images. Podman
+  never removes a superseded image, and on the reference host the old tags of a
+  few frequently updated images filled the root file system. Molecule covers it.
+- Changed: `central_loki` removes its earlier images after a restart. The image
+  pin moved from the Quadlet template to `vars/main.yml` (`central_loki_image`,
+  not an input; same Renovate marker), so the rendered unit is unchanged.
+
 ## 1.8.5
 
 Dependency updates from the merged Renovate PRs (ADR-0016), released by hand
