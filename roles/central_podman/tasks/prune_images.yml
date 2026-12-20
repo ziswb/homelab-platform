@@ -1,0 +1,44 @@
+---
+# Removes every other tag of one image's repository, then dangling images.
+# Called by the Quadlet roles with include_role (tasks_from: prune_images)
+# after they switched to a new image. Podman never removes a superseded
+# image on its own: on the reference host the old tags of a few frequently
+# updated images filled the root file system within weeks.
+#
+# Var: central_podman_prune_keep, the full reference in use (repository:tag,
+# as in the unit's Image=). A tag a container still uses is skipped (podman
+# rmi exits 2) and goes on a later run; images of other repositories and
+# untagged images still referenced by a tagged one (build cache) stay.
+
+- name: List the images on the host ({{ central_podman_prune_keep }})
+  ansible.builtin.command:
+    argv: [podman, images, --format, json]
+  become: true
+  register: central_podman_prune_images
+  changed_when: false
+  check_mode: false
+
+- name: Pick the other tags of the repository
+  ansible.builtin.set_fact:
+    central_podman_prune_old: >-
+      {{ central_podman_prune_images.stdout | from_json
+         | selectattr('Names') | map(attribute='Names') | flatten
+         | select('search', '^' ~ (central_podman_prune_keep | regex_replace(':[^:/]+$', '') | regex_escape) ~ ':[^:/]+$')
+         | reject('equalto', central_podman_prune_keep) | unique | list }}
+
+- name: Remove the other tags
+  ansible.builtin.command:
+    argv: [podman, rmi, "{{ item }}"]
+  loop: "{{ central_podman_prune_old }}"
+  become: true
+  register: central_podman_prune_rmi
+  changed_when: central_podman_prune_rmi.rc == 0
+  # 1: already gone; 2: in use by a container.
+  failed_when: central_podman_prune_rmi.rc not in [0, 1, 2]
+
+- name: Remove dangling images
+  ansible.builtin.command:
+    argv: [podman, image, prune, --force]
+  become: true
+  register: central_podman_prune_dangling
+  changed_when: central_podman_prune_dangling.stdout | length > 0
