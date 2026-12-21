@@ -51,7 +51,7 @@ flowchart LR
 | Architectures | arm64, amd64 |
 | Kubernetes | k3s only |
 | Ansible | ansible-core 2.15 or later |
-| Collections | `kubernetes.core` 6.x (>= 6.5.0); `community.general` 14.x; `ansible.posix` 2.x |
+| Collections | `kubernetes.core` 6.x (>= 6.5.0) or 7.x; `community.general` 14.x; `ansible.posix` 2.x |
 
 ## Contracts
 
