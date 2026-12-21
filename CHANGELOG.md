@@ -6,6 +6,12 @@ release. Each release is a git tag `vX.Y.Z`.
 
 ## Unreleased
 
+- Changed: `kubernetes.core` 7.x is supported (`galaxy.yml`: `>=6.5.0,<8.0.0`).
+  `cnpg_operator`'s Helm task uses `timeout` instead of `wait_timeout`, which
+  7.0.0 removed; `timeout` exists in 6.x too, so 6.5.0 and later still work.
+  7.0.0's other removals (`k8s_exec`'s `return_code`, `k8s_service`'s
+  `merge_type=json`) are unused here.
+
 ## 1.9.0
 
 One new entry point and its first user (#47).
