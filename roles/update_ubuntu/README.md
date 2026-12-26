@@ -9,8 +9,11 @@ Per node:
 1. **Health gate**, before each node and after the last: k3s active for at
    least `update_ubuntu_k3s_settle_seconds` on every server, `/readyz/etcd`
    answering, at most `update_ubuntu_etcd_slow_warnings_max` slow-etcd lines in
-   the last minute; every node Ready; every CloudNativePG cluster healthy. Each
-   check retries for up to 5 minutes, then the play stops.
+   the last minute; every node Ready; every CloudNativePG cluster healthy; no
+   Longhorn volume degraded, so that the replicas of the node before are rebuilt
+   first. The last two are skipped where not installed. Each check retries for
+   up to 5 minutes (Longhorn: `update_ubuntu_longhorn_wait_seconds`), then the
+   play stops.
 2. `apt` full upgrade in place (autoremove, purge, clean). A plain upgrade does
    not touch running pods (k3s and its containerd are not apt packages).
 3. Only if `/var/run/reboot-required` exists: cordon, wait a minute for the
@@ -32,5 +35,6 @@ touching a host it cannot map.
 
 ## Variables
 
-None required. `update_ubuntu_k3s_settle_seconds` (120) and
-`update_ubuntu_etcd_slow_warnings_max` (1) tune the health gate.
+None required. `update_ubuntu_k3s_settle_seconds` (120),
+`update_ubuntu_etcd_slow_warnings_max` (1) and
+`update_ubuntu_longhorn_wait_seconds` (1800) tune the health gate.

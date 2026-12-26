@@ -6,3 +6,7 @@ update_ubuntu_k3s_settle_seconds: 120
 # etcd "took too long" / "deadline exceeded" lines a server may log in the last
 # minute; a healthy one logs ~0.
 update_ubuntu_etcd_slow_warnings_max: 1
+# How long to wait for Longhorn to rebuild the replicas of the node before
+# (skipped without Longhorn). Reused replicas catch up in minutes; full copies
+# of large volumes can need more.
+update_ubuntu_longhorn_wait_seconds: 1800

@@ -1,0 +1,20 @@
+---
+# Longhorn volumes that forbid touching the next node, from
+# _update_ubuntu_gate_longhorn (k8s_info of all volumes.longhorn.io). Used by
+# tasks/longhorn_gate.yml; a variable so that Molecule
+# (extensions/molecule/update_ubuntu) can test it with fixtures.
+#
+# Attached (or attaching, detaching): anything but `healthy` counts, a volume
+# without a status too. Detached volumes have robustness `unknown`, which is
+# normal: they count only when `degraded` or `faulted`.
+_update_ubuntu_longhorn_unhealthy: >-
+  {%- set bad = [] -%}
+  {%- for v in _update_ubuntu_gate_longhorn.resources -%}
+    {%- set state = (v.status | default({})).state | default('') -%}
+    {%- set robustness = (v.status | default({})).robustness | default('') -%}
+    {%- if robustness in ['degraded', 'faulted']
+          or (state != 'detached' and robustness != 'healthy') -%}
+      {%- set _ = bad.append(v.metadata.name) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {{ bad }}

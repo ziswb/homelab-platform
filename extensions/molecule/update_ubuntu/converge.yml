@@ -70,6 +70,47 @@
         loop_var: case
         label: "{{ case.name }}"
 
+    - name: Load the role's Longhorn check
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../../roles/update_ubuntu/vars/main.yml"
+
+    - name: Longhorn gate cases
+      ansible.builtin.assert:
+        that: _update_ubuntu_longhorn_unhealthy == case.expect
+        fail_msg: "got {{ _update_ubuntu_longhorn_unhealthy | to_json }}, expected {{ case.expect | to_json }}"
+        quiet: true
+      vars:
+        _update_ubuntu_gate_longhorn:
+          resources: "{{ case.volumes }}"
+      loop:
+        - name: no volumes
+          volumes: []
+          expect: []
+        - name: attached and healthy, detached and unknown
+          volumes:
+            - {metadata: {name: a}, status: {state: attached, robustness: healthy}}
+            - {metadata: {name: b}, status: {state: detached, robustness: unknown}}
+          expect: []
+        - name: degraded, whether attached or detached
+          volumes:
+            - {metadata: {name: a}, status: {state: attached, robustness: degraded}}
+            - {metadata: {name: b}, status: {state: attached, robustness: healthy}}
+            - {metadata: {name: c}, status: {state: detached, robustness: degraded}}
+          expect: [a, c]
+        - name: faulted volumes are detached
+          volumes:
+            - {metadata: {name: a}, status: {state: detached, robustness: faulted}}
+          expect: [a]
+        - name: in between, or without a status yet
+          volumes:
+            - {metadata: {name: a}, status: {state: attaching, robustness: unknown}}
+            - {metadata: {name: b}, status: {}}
+            - {metadata: {name: c}}
+          expect: [a, b, c]
+      loop_control:
+        loop_var: case
+        label: "{{ case.name }}"
+
     # The health gate script (roles/update_ubuntu/templates), rendered with the
     # role's defaults (settle 120 s, at most 1 slow etcd line), against stub
     # systemctl, k3s and journalctl. Every check must fail the gate on its own:

@@ -1,0 +1,26 @@
+---
+# Wait until no Longhorn volume is degraded. Imported by cluster_health_gate.yml.
+#
+# Why: a node's replicas stop with its reboot and are rebuilt once it is back,
+# minutes after the node is Ready. When the next node holds the other replicas,
+# rebooting it earlier takes the last good copy of the volumes away; Longhorn's
+# default drain policy refuses that drain, and the play stops halfway.
+
+- name: Look up the Longhorn volume CRD
+  kubernetes.core.k8s_info:
+    api_version: apiextensions.k8s.io/v1
+    kind: CustomResourceDefinition
+    name: volumes.longhorn.io
+  register: _update_ubuntu_gate_longhorn_crd
+
+- name: Wait until every Longhorn volume is healthy
+  kubernetes.core.k8s_info:
+    api_version: longhorn.io/v1beta2
+    kind: Volume
+  register: _update_ubuntu_gate_longhorn
+  until: >-
+    _update_ubuntu_gate_longhorn.api_found | default(false)
+    and _update_ubuntu_longhorn_unhealthy | length == 0
+  retries: "{{ [update_ubuntu_longhorn_wait_seconds // 10, 1] | max }}"
+  delay: 10
+  when: _update_ubuntu_gate_longhorn_crd.resources | length > 0

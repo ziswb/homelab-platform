@@ -1,6 +1,7 @@
 ---
 # The cluster must be healthy before the next node is touched, and after the
-# last one. Each check retries for up to 5 minutes, then the play stops.
+# last one. Each check retries for up to 5 minutes (Longhorn:
+# update_ubuntu_longhorn_wait_seconds), then the play stops.
 #
 # Why: on the reference site, the package upgrade of one server slowed etcd on
 # all three; k3s exited on that server twice within minutes, then on the other
@@ -64,3 +65,6 @@
   retries: 30
   delay: 10
   when: _update_ubuntu_gate_cnpg_pods.resources | length > 0
+
+- name: Wait for the Longhorn volumes
+  ansible.builtin.import_tasks: longhorn_gate.yml
