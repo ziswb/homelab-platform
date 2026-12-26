@@ -6,12 +6,20 @@ release. Each release is a git tag `vX.Y.Z`.
 
 ## Unreleased
 
+## 1.10.0
+
+`update_ubuntu` waits for Longhorn (#52), Traefik 3.8.3 (#51).
+
 - Added: `update_ubuntu`'s health gate waits until no Longhorn volume is
   degraded, before each node and after the last (skipped without Longhorn).
   Until now it went on once the node was Ready, while the replicas on it were
   still being rebuilt; with the other replicas on the next node, Longhorn
   refuses that drain. New optional variable
   `update_ubuntu_longhorn_wait_seconds` (1800).
+- Updated: Helm release traefik to v43.4.0 (#51), Traefik v3.8.3 with fixes for
+  GHSA-7vpc-68c2-vjw4 (TLS on TCP routers), GHSA-h7j7-gm2j-mq6j (ingress-nginx
+  provider) and GHSA-jh7r-pf92-7jp8 (Compress middleware). The only CRD change is
+  in Traefik Hub's `apiauths`.
 
 ## 1.9.1
 
