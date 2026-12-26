@@ -1,0 +1,20 @@
+---
+# Drain {{ update_ubuntu_k8s_node_name }}. Imported by update_single_node.yml;
+# a task file of its own so that Molecule (extensions/molecule/update_ubuntu)
+# can run it against a stub kubectl.
+#
+# Why kubectl and not kubernetes.core.k8s_drain: the module fails on the first
+# eviction a PodDisruptionBudget refuses. Some refusals end during the drain:
+# Longhorn protects a node's instance manager until the pods that use its
+# volumes have left and the volumes are detached. kubectl retries every 5 s
+# until the timeout, and it returns only when the evicted pods are gone.
+- name: Evict the pods and wait until they are gone, node {{ update_ubuntu_k8s_node_name }}
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - drain
+      - "{{ update_ubuntu_k8s_node_name }}"
+      - --ignore-daemonsets
+      - --delete-emptydir-data
+      - --timeout=600s
+  changed_when: true

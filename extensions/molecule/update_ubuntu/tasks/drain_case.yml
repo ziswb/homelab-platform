@@ -1,0 +1,31 @@
+---
+# One drain against the stub kubectl: a failed drain must fail the task, so
+# that the node is not rebooted.
+- name: Drain and note the outcome, {{ case.node }}
+  block:
+    - name: Drain {{ case.node }}
+      ansible.builtin.include_role:
+        name: ziswb.homelab_platform.update_ubuntu
+        tasks_from: drain_node.yml
+      vars:
+        update_ubuntu_k8s_node_name: "{{ case.node }}"
+
+    - name: Note that the drain passed, {{ case.node }}
+      ansible.builtin.set_fact:
+        drain_passed: true
+  rescue:
+    - name: Note that the drain failed, {{ case.node }}
+      ansible.builtin.set_fact:
+        drain_passed: false
+
+- name: Read the last kubectl call, {{ case.node }}
+  ansible.builtin.command: tail -n 1 /opt/gate-stubs/kubectl.log
+  register: drain_call
+  changed_when: false
+
+- name: Check the outcome and the call, {{ case.node }}
+  ansible.builtin.assert:
+    that:
+      - drain_passed == case.passes
+      - drain_call.stdout == 'drain ' ~ case.node ~ ' --ignore-daemonsets --delete-emptydir-data --timeout=600s'
+    quiet: true
