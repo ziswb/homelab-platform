@@ -6,6 +6,13 @@ release. Each release is a git tag `vX.Y.Z`.
 
 ## Unreleased
 
+- Added: `update_ubuntu`'s health gate waits until no Longhorn volume is
+  degraded, before each node and after the last (skipped without Longhorn).
+  Until now it went on once the node was Ready, while the replicas on it were
+  still being rebuilt; with the other replicas on the next node, Longhorn
+  refuses that drain. New optional variable
+  `update_ubuntu_longhorn_wait_seconds` (1800).
+
 ## 1.9.1
 
 kubernetes.core 7 support (#49).

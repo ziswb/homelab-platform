@@ -6,7 +6,8 @@ argument_specs:
       - Runs on the control node against the cluster API and reaches the nodes over SSH (C(delegate_to)). Agents first, then servers.
       - >-
         Before each node and after the last, waits until k3s has been running for the settle time and etcd
-        is healthy on every server, every node is Ready and every CloudNativePG cluster is healthy.
+        is healthy on every server, every node is Ready, every CloudNativePG cluster is healthy and no
+        Longhorn volume is degraded (the last two only where installed).
       - >-
         Upgrades packages in place; only when the node then needs a reboot it is cordoned, CloudNativePG
         primaries are switched over to a replica elsewhere, the node is drained, rebooted and uncordoned.
@@ -24,3 +25,8 @@ argument_specs:
         default: 1
         description:
           - etcd "took too long" / "deadline exceeded" lines a server may log in the last minute.
+      update_ubuntu_longhorn_wait_seconds:
+        type: int
+        default: 1800
+        description:
+          - How long to wait before each node, and after the last, until every Longhorn volume is healthy. Unused without Longhorn.
