@@ -108,12 +108,7 @@
         label: "{{ cnpg_primary_pod.namespace }}/{{ cnpg_primary_pod.name }}"
 
     - name: Drain node {{ update_ubuntu_k8s_node_name }}
-      kubernetes.core.k8s_drain:
-        state: drain
-        name: "{{ update_ubuntu_k8s_node_name }}"
-        delete_options:
-          ignore_daemonsets: true
-          delete_emptydir_data: true
+      ansible.builtin.import_tasks: drain_node.yml
 
     - name: Reboot node {{ target_node }}
       ansible.builtin.reboot:

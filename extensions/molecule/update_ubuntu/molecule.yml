@@ -3,9 +3,9 @@
 # steps connect over SSH (docs/BACKLOG.md 4). This scenario tests the logic
 # only: the node lookup by InternalIP (tasks/node_name.yml) and the choice of
 # the CloudNativePG switchover target (tasks/cnpg_target.yml) on fixture
-# k8s_info results, which Longhorn volumes hold the gate (vars/main.yml), and the
-# health gate script
-# (templates/cluster_health_gate.sh.j2) in the container against stub
+# k8s_info results, which Longhorn volumes hold the gate (vars/main.yml), the
+# drain (tasks/drain_node.yml) against a stub kubectl, and the health gate
+# script (templates/cluster_health_gate.sh.j2) in the container against stub
 # systemctl, k3s and journalctl. The checks run in converge (facts do not
 # carry over to a separate verify run).
 driver:

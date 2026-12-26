@@ -175,3 +175,23 @@
       loop_control:
         loop_var: case
         label: "{{ case.name }}"
+
+    # The drain (roles/update_ubuntu/tasks/drain_node.yml) with a stub kubectl
+    # that records its arguments and fails for the node agent-refused.
+    - name: Install the stub kubectl
+      ansible.builtin.copy:
+        dest: /usr/local/bin/kubectl
+        mode: "0755"
+        content: |
+          #!/bin/bash
+          echo "$*" >> /opt/gate-stubs/kubectl.log
+          [ "$2" != agent-refused ]
+
+    - name: Drain cases
+      ansible.builtin.include_tasks: tasks/drain_case.yml
+      loop:
+        - {node: agent-1, passes: true}
+        - {node: agent-refused, passes: false}
+      loop_control:
+        loop_var: case
+        label: "{{ case.node }}"

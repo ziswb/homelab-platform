@@ -19,7 +19,9 @@ Per node:
 3. Only if `/var/run/reboot-required` exists: cordon, wait a minute for the
    CloudNativePG operator to move primaries away and switch the rest over to a
    ready replica on another schedulable node, drain, reboot, wait for Ready,
-   uncordon (also on failure).
+   uncordon (also on failure). The drain (`kubectl drain`) retries evictions a
+   PodDisruptionBudget refuses, for up to 10 minutes: Longhorn, for example,
+   releases a node only once its volumes are detached.
 
 Automatic daily updates without reboots are a different job (ADR-0013); this
 role is the manual run that also reboots.

@@ -6,6 +6,17 @@ release. Each release is a git tag `vX.Y.Z`.
 
 ## Unreleased
 
+## 1.10.1
+
+`update_ubuntu` drains nodes with Longhorn volumes in use.
+
+- Fixed: `update_ubuntu` drains with `kubectl drain` (up to 10 minutes) instead of
+  `kubernetes.core.k8s_drain`, which failed on the first eviction refused by a
+  PodDisruptionBudget. Longhorn refuses to evict its instance manager until the
+  volumes in use on the node are detached, so the play stopped at such a node.
+  The drain now also waits until the evicted pods are gone before the reboot.
+  Molecule covers the call and its failure.
+
 ## 1.10.0
 
 `update_ubuntu` waits for Longhorn (#52), Traefik 3.8.3 (#51).
